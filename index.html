@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050a18">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Point your phone at the sky to see the stars, planets and constellations. No ads.">
+  <title>Night Sky</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-mode="manual">
+  <canvas id="sky" aria-label="Sky map"></canvas>
+
+  <section id="info" class="sheet info" hidden aria-live="polite">
+    <button class="close" id="infoClose" aria-label="Close">×</button>
+    <h2 id="infoTitle"></h2>
+    <p id="infoSubtitle" class="subtitle"></p>
+    <dl id="infoFacts"></dl>
+    <div class="actions">
+      <button id="guideBtn" class="outline">Guide me there</button>
+    </div>
+  </section>
+</body>
+</html>

@@ -98,7 +98,7 @@ export function buildConstellations(consJson, linesJson) {
     seen.add(f.id);
     out.push({
       id: f.id,
-      name: f.properties.en || f.properties.name,
+      name: f.properties.name || f.properties.la,
       label: pt(f.geometry.coordinates),
       lines: (lines.get(f.id) || []).map((line) => line.map(pt)),
     });
