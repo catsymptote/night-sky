@@ -15,6 +15,12 @@ const FOV_MAX = 120;
 const params = new URLSearchParams(location.search);
 const num = (k) => (params.has(k) && Number.isFinite(+params.get(k)) ? +params.get(k) : null);
 
+function validDate(s) {
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function savedLocation() {
   try {
     const s = JSON.parse(localStorage.getItem('nightsky.location'));
@@ -35,7 +41,7 @@ export const app = {
     alt: num('alt') ?? 25,
     fov: num('fov') ?? 70,
     location: initialLoc,
-    fixedTime: params.has('t') ? new Date(params.get('t')) : null,
+    fixedTime: validDate(params.get('t')),
     timeOffsetMin: 0,
     headingCorrection: 0, // degrees added to the sensor heading (drag sideways in sensor mode)
     deviceR: null, // device→ENU rotation with screen axes (sensor mode)
@@ -180,7 +186,10 @@ function frame(ts) {
     target: app.state.target,
     selection: app.state.selection,
   });
-  document.body.dataset.ready = '1';
+  if (!document.body.dataset.ready) {
+    document.body.dataset.ready = '1';
+    document.getElementById('bootError').hidden = true;
+  }
 }
 
 // ---------- info card ----------
@@ -281,12 +290,18 @@ canvas.addEventListener('wheel', (e) => {
 
 // ---------- start ----------
 initUi(app);
-loadCatalog('./').then((catalog) => {
-  app.catalog = catalog;
-  updateSky(true);
-  app.emit('change');
-  requestAnimationFrame(frame);
-});
+loadCatalog('./')
+  .then((catalog) => {
+    app.catalog = catalog;
+    updateSky(true);
+    app.emit('change');
+    requestAnimationFrame(frame);
+  })
+  .catch(() => {
+    document.getElementById('bootErrorText').textContent =
+      "Couldn't load the star data. Check your connection, then reload.";
+    document.getElementById('bootError').hidden = false;
+  });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });

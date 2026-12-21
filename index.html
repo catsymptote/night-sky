@@ -74,8 +74,8 @@
       </select>
     </div>
     <form id="coordForm" class="row coords">
-      <label>Latitude <input id="latInput" type="number" step="0.01" min="-90" max="90" inputmode="decimal" required></label>
-      <label>Longitude <input id="lonInput" type="number" step="0.01" min="-180" max="180" inputmode="decimal" required></label>
+      <label>Latitude <input id="latInput" type="text" inputmode="decimal" autocomplete="off" placeholder="63.43" required></label>
+      <label>Longitude <input id="lonInput" type="text" inputmode="decimal" autocomplete="off" placeholder="10.40" required></label>
       <button class="outline small" type="submit">Set</button>
     </form>
 
@@ -98,6 +98,18 @@
     </div>
   </section>
 
+  <div id="bootError" class="boot-error" role="alert" hidden>
+    <p id="bootErrorText">Night Sky didn't finish loading. Check your connection, then reload.</p>
+    <button class="outline" onclick="location.reload()">Reload</button>
+  </div>
+
   <div id="redFilter" class="red-filter" hidden></div>
+
+  <script>
+    // Watchdog: a plain script, so it still runs if the app's modules fail to load.
+    setTimeout(function () {
+      if (!document.body.dataset.ready) document.getElementById('bootError').hidden = false;
+    }, 10000);
+  </script>
 </body>
 </html>

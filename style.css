@@ -342,3 +342,19 @@ select option { background: #0b1222; }
   mix-blend-mode: multiply;
 }
 body.red canvas#sky { filter: brightness(0.85); }
+
+/* Shown when the app can't start */
+.boot-error {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 340px);
+  padding: 20px 22px;
+  z-index: 60;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+}
+.boot-error p { margin: 0 0 14px; }

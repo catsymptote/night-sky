@@ -58,8 +58,12 @@ export function initUi(app) {
   }
 
   // ---------- sensors ----------
-  function onMatrix(R) {
+  let lastSource = null;
+  function onMatrix(R, source) {
     if (app.state.mode !== 'sensor' && sensorInfo?.ok) return;
+    // A hand correction made before the compass was found no longer applies once it is.
+    if (source === 'ios-compass' && lastSource !== 'ios-compass') app.state.headingCorrection = 0;
+    lastSource = source;
     app.state.deviceR = R;
     app.dirty = true;
   }
@@ -127,8 +131,11 @@ export function initUi(app) {
   function updateStatus() {
     const p = app.pointing();
     let text = p ? pointingText(p) : '';
-    if (app.state.mode === 'sensor' && sensorInfo?.ok && sensorInfo.source === 'relative') {
-      text += '. No compass found: drag sideways to line up the sky.';
+    if (app.state.mode === 'sensor' && sensorInfo?.ok) {
+      if (sensorInfo.source === 'relative') text += '. No compass found: drag sideways to line up the sky.';
+      if (sensorInfo.source === 'ios-calibrating') {
+        text += '. Finding north: hold the phone in front of you for a moment, screen tilted towards you.';
+      }
     }
     $('status').textContent = text;
   }
@@ -235,9 +242,11 @@ export function initUi(app) {
   });
   $('coordForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const lat = parseFloat($('latInput').value);
-    const lon = parseFloat($('lonInput').value);
-    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) {
+    // Accept a decimal comma (Norwegian and many other keyboards) as well as a point.
+    const parse = (id) => Number($(id).value.trim().replace(',', '.').replace('−', '-'));
+    const lat = parse('latInput');
+    const lon = parse('lonInput');
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || !$('latInput').value.trim() || !$('lonInput').value.trim()) {
       notice('Latitude must be between −90 and 90, longitude between −180 and 180.');
       return;
     }

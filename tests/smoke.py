@@ -29,9 +29,16 @@ def smoke(fn):
     return fn
 
 
+REQUESTS = []  # paths the test server has been asked for
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def do_GET(self):
+        REQUESTS.append(self.path.split("?")[0])
+        return super().do_GET()
 
 
 def serve():
@@ -47,8 +54,10 @@ class Ctx:
         self.browser = browser
         self.base = base
 
-    def page(self, query="", width=400, height=800, **kw):
+    def page(self, query="", width=400, height=800, routes=None, **kw):
         context = self.browser.new_context(viewport={"width": width, "height": height}, **kw)
+        for pattern, status in (routes or {}).items():
+            context.route(pattern, lambda route, request, st=status: route.fulfill(status=st, body="unavailable"))
         page = context.new_page()
         page.errors = []
         page.on("pageerror", lambda e: page.errors.append(str(e)))
@@ -260,6 +269,44 @@ def sensor_mode_follows_events(c):
     assert not page.errors, page.errors
 
 
+IOS_EVENTS = """([phases, relOffset]) => new Promise((done) => {
+    // Fake iOS: relative alpha (true alpha − relOffset) plus webkitCompassHeading that follows the
+    // device's top edge ("portrait-top" model), which is wrong for the back when looking up.
+    let i = 0, t = 0;
+    const step = () => {
+        const [ms, alpha, beta, gamma, compass] = phases[i];
+        const e = new Event('deviceorientation');
+        Object.assign(e, { alpha: (alpha - relOffset + 360) % 360, beta, gamma, absolute: false,
+                           webkitCompassHeading: compass, webkitCompassAccuracy: 10 });
+        window.dispatchEvent(e);
+        t += 30;
+        if (t >= ms) { i++; t = 0; }
+        if (i < phases.length) setTimeout(step, 30); else done();
+    };
+    step();
+})"""
+
+
+@smoke
+def ios_compass_ignores_misleading_heading(c):
+    page = c.page(f"{TRD}&t={T}", permissions=["accelerometer", "gyroscope", "magnetometer"])
+    page.click("#startBtn")
+    # Reading pose facing south (back and top agree: compass 180), then look 30° up at the
+    # southern sky while the compass reports the top edge's heading (north).
+    page.evaluate(IOS_EVENTS, [[[1500, 180, 45, 0, 180], [2500, 180, 120, 0, 0]], 100])
+    status = page.inner_text("#status")
+    assert "Facing south, 30° up" in status, status
+
+
+@smoke
+def ios_compass_asks_for_reading_pose(c):
+    page = c.page(f"{TRD}&t={T}", permissions=["accelerometer", "gyroscope", "magnetometer"])
+    page.click("#startBtn")
+    page.evaluate(IOS_EVENTS, [[[3000, 180, 120, 0, 0]], 100])  # only ever looking up
+    status = page.inner_text("#status")
+    assert "hold the phone in front of you" in status, status
+
+
 # ---------------------------------------------------------------- Task 7: offline install
 
 @smoke
@@ -295,6 +342,59 @@ def works_offline(c):
     start(page)
     assert bright_pixels(page) > 500
     page.context.set_offline(False)
+
+
+@smoke
+def no_network_after_install(c):
+    """Once installed, the app runs from its own complete copy: no per-file refreshes that could
+    mix versions, and no network use (spec: no network after the first load)."""
+    page = c.page(f"{TRD}&t={T}")
+    start(page)
+    page.wait_for_function("() => navigator.serviceWorker.controller !== null || (location.reload(), false)",
+                           timeout=15000, polling=1000)
+    start(page)
+    page.wait_for_timeout(1500)
+    REQUESTS.clear()
+    page.reload()
+    start(page)
+    page.wait_for_timeout(1500)
+    app_files = [r for r in REQUESTS if r.split("/")[-1] != "sw.js"]
+    assert not app_files, f"fetched from network after install: {app_files}"
+
+
+@smoke
+def data_failure_shows_message(c):
+    page = c.page(f"{TRD}&t={T}", routes={"**/data/stars.json": 500})
+    page.wait_for_selector("#bootError:not([hidden]), #notice:not([hidden])", timeout=15000)
+    text = page.inner_text("body")
+    assert "Couldn't load the star data" in text, text[:300]
+
+
+@smoke
+def module_failure_shows_message(c):
+    page = c.page(f"{TRD}&t={T}", routes={"**/js/vec.js": 404})
+    page.wait_for_selector("#bootError:not([hidden])", timeout=20000)
+    assert "reload" in page.inner_text("#bootError").lower()
+
+
+@smoke
+def bad_time_param_still_renders(c):
+    page = c.page(f"{TRD}&t=not-a-date")
+    start(page)
+    assert bright_pixels(page) > 500
+    assert not page.errors, page.errors
+
+
+@smoke
+def coordinates_accept_decimal_comma(c):
+    page = c.page(f"t={T}")
+    page.wait_for_selector("#start:not([hidden])", timeout=5000)
+    page.click("#manualLink")
+    page.fill("#latInput", "63,4305")
+    page.fill("#lonInput", "10,3951")
+    page.click("#coordForm button[type=submit]")
+    label = page.inner_text("#locationLabel")
+    assert "63.43" in label and "10.40" in label, label
 
 
 def main(names):

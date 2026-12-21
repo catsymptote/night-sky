@@ -77,8 +77,8 @@ test('backHeadingMatchesSpecFormula', () => {
 
 test('offsetAveragingWraps', () => {
   const cal = new HeadingCalibrator();
-  // relative alpha 0, upright → back points to relative "north" (heading 0).
-  for (let i = 0; i < 200; i++) cal.update(0, 90, 0, i % 2 ? 359 : 1, 10);
+  // Reading pose: relative alpha 0, screen tilted up 45° → back and top both point to relative north.
+  for (let i = 0; i < 300; i++) cal.update(0, 45, 0, i % 2 ? 359 : 1, 10, i * 100);
   assert.ok(cal.ready);
   assert.ok(angDist(cal.offset, 0) < 2, `offset ${cal.offset}`);
 });
@@ -86,18 +86,56 @@ test('offsetAveragingWraps', () => {
 test('calibratorRecoversOffset', () => {
   const cal = new HeadingCalibrator();
   const r = rng(3);
-  for (let i = 0; i < 100; i++) {
-    const rel = r() * 360, beta = 30 + r() * 70, gamma = r() * 20 - 10;
+  for (let i = 0; i < 400; i++) {
+    const rel = (i * 0.5) % 360, beta = 30 + r() * 35, gamma = r() * 6 - 3;
     const trueHeading = backHeading(deviceToEnu(rel + 40, beta, gamma));
-    cal.update(rel, beta, gamma, trueHeading, 10);
+    cal.update(rel, beta, gamma, trueHeading, 10, i * 100);
   }
-  assert.ok(angDist(cal.offset, 40) < 0.5, `offset ${cal.offset}`);
+  assert.ok(cal.ready);
+  assert.ok(angDist(cal.offset, 40) < 1, `offset ${cal.offset}`);
 });
 
 test('calibratorIgnoresBadAccuracy', () => {
   const cal = new HeadingCalibrator();
-  cal.update(0, 90, 0, 123, -1);
-  cal.update(0, 90, 0, 123, 60);
+  cal.update(0, 45, 0, 123, -1, 0);
+  cal.update(0, 45, 0, 123, 60, 100);
+  assert.equal(cal.ready, false);
+});
+
+// Poses where the top-of-device and back-of-device headings disagree: iOS's compass could be
+// reporting either, so these readings must not be learned from.
+test('calibratorIgnoresLandscape', () => {
+  const cal = new HeadingCalibrator();
+  for (let i = 0; i < 20; i++) cal.update(0, 0, -90, 90, 10, i * 100);
+  assert.equal(cal.ready, false);
+});
+
+test('calibratorIgnoresLookingUp', () => {
+  const cal = new HeadingCalibrator();
+  for (let i = 0; i < 20; i++) cal.update(0, 150, 0, 0, 10, i * 100);
+  assert.equal(cal.ready, false);
+});
+
+test('calibratorSmoothsSlowly', () => {
+  const cal = new HeadingCalibrator();
+  for (let i = 0; i < 50; i++) cal.update(0, 45, 0, 320, 10, i * 100); // offset 40
+  cal.update(0, 45, 0, 290, 10, 5000); // one reading implying offset 70, 100 ms later
+  assert.ok(angDist(cal.offset, 40) < 1.5, `jumped to ${cal.offset}`);
+});
+
+test('calibratorSkipsFastTurns', () => {
+  const cal = new HeadingCalibrator();
+  for (let i = 0; i < 50; i++) cal.update(0, 45, 0, 320, 10, i * 100); // offset 40
+  // Turning at 200°/s: the compass lags, so its readings are not used.
+  for (let i = 1; i <= 20; i++) cal.update(i * 20, 45, 0, 320, 10, 5000 + i * 100);
+  assert.ok(angDist(cal.offset, 40) < 1, `drifted to ${cal.offset}`);
+});
+
+test('calibratorReset', () => {
+  const cal = new HeadingCalibrator();
+  cal.update(0, 45, 0, 320, 10, 0);
+  assert.ok(cal.ready);
+  cal.reset();
   assert.equal(cal.ready, false);
 });
 

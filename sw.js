@@ -1,7 +1,11 @@
-// Offline support: precache the whole app, then serve from cache and refresh in the background.
-// Bump CACHE when the file list changes.
+// Offline support. The whole app is downloaded as one versioned set when this file changes, and
+// then always served from that set (no per-file refreshes, so files from different versions are
+// never mixed, and no network use after install).
+//
+// RELEASES: bump VERSION whenever any app file changes, or phones keep the old version.
 
-const CACHE = 'night-sky-v1';
+const VERSION = 'v1';
+const CACHE = `night-sky-${VERSION}`;
 const FILES = [
   './',
   'index.html',
@@ -28,13 +32,18 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE)
+      // Bypass the HTTP cache so a new version isn't assembled from stale copies.
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('night-sky-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -45,21 +54,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       // URL parameters (?lat=…) don't change the files, so match without them.
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const refresh = fetch(req)
-        .then((res) => {
-          if (res.ok) cache.put(new URL(req.url).pathname === new URL('./', self.location).pathname ? './' : req, res.clone());
-          return res;
-        })
-        .catch(() => null);
-      if (cached) {
-        event.waitUntil(refresh);
-        return cached;
-      }
-      const res = await refresh;
-      if (res) return res;
-      if (req.mode === 'navigate') return (await cache.match('./')) || Response.error();
-      return Response.error();
+      const hit = await cache.match(req, { ignoreSearch: true })
+        || (req.mode === 'navigate' ? await cache.match('./') : undefined);
+      return hit || fetch(req);
     }),
   );
 });

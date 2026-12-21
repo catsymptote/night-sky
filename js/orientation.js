@@ -44,32 +44,66 @@ export function backHeading(R) {
   return h;
 }
 
+/** Compass heading (deg) of the device's top edge, or null if it points nearly straight up/down. */
+export function topHeading(R) {
+  const y = mat3Col(R, 1);
+  if (Math.hypot(y[0], y[1]) < 0.35) return null;
+  let h = Math.atan2(y[0], y[1]) / DEG;
+  if (h < 0) h += 360;
+  return h;
+}
+
+const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
 /**
- * Learns the offset between a relative alpha (e.g. iOS, arbitrary zero) and true north from
- * compass readings (iOS webkitCompassHeading, assumed to be the heading of the back of the
- * device). Absolute alpha = relative alpha + offset.
+ * Learns the offset between a relative alpha (iOS: arbitrary zero) and north from compass
+ * readings (iOS webkitCompassHeading). Absolute alpha = relative alpha + offset.
+ *
+ * It is not certain whether iOS reports the heading of the device's top edge or of its back,
+ * so readings are only used in poses where the two agree: portrait, screen tilted up towards
+ * the user (the natural "reading" pose). The gyro carries the heading between updates.
+ * Updates are a slow time-based average and are skipped while the phone is turning fast,
+ * because the compass lags behind the gyro.
  */
 export class HeadingCalibrator {
-  constructor(factor = 0.1) {
-    this.k = factor;
+  constructor({ timeConstantMs = 3000, maxTurnDegPerS = 30, maxDisagreeDeg = 8 } = {}) {
+    this.tau = timeConstantMs;
+    this.maxTurn = maxTurnDegPerS;
+    this.maxDisagree = maxDisagreeDeg;
+    this.reset();
+  }
+
+  reset() {
     this.s = 0;
     this.c = 0;
     this.n = 0;
+    this.lastT = null; // time of the last accepted update
+    this.prevAlpha = null; // previous sample, for turn-rate checks
+    this.prevT = null;
   }
 
-  update(relAlpha, beta, gamma, compassHeading, accuracy) {
+  update(relAlpha, beta, gamma, compassHeading, accuracy, tMs = performance.now()) {
+    const turning = this.prevT !== null && tMs > this.prevT
+      && (angDiff(relAlpha, this.prevAlpha) * 1000) / (tMs - this.prevT) > this.maxTurn;
+    this.prevAlpha = relAlpha;
+    this.prevT = tMs;
+    if (turning) return;
     if (!Number.isFinite(compassHeading)) return;
     if (Number.isFinite(accuracy) && (accuracy < 0 || accuracy > 25)) return;
-    const h = backHeading(deviceToEnu(relAlpha, beta, gamma));
-    if (h === null) return;
-    const d = (h - compassHeading) * DEG;
+    const R = deviceToEnu(relAlpha, beta, gamma);
+    const back = backHeading(R);
+    const top = topHeading(R);
+    if (back === null || top === null || angDiff(back, top) > this.maxDisagree) return;
+    const d = (back - compassHeading) * DEG;
     if (this.n === 0) {
       this.s = Math.sin(d);
       this.c = Math.cos(d);
     } else {
-      this.s += this.k * (Math.sin(d) - this.s);
-      this.c += this.k * (Math.cos(d) - this.c);
+      const k = 1 - Math.exp(-Math.max(0, tMs - this.lastT) / this.tau);
+      this.s += k * (Math.sin(d) - this.s);
+      this.c += k * (Math.cos(d) - this.c);
     }
+    this.lastT = tMs;
     this.n++;
   }
 

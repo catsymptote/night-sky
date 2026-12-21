@@ -49,19 +49,28 @@ export async function startSensors(onMatrix, { waitMs = 2500 } = {}) {
     if (e.alpha == null || state.source === 'absolute') return;
     if (typeof e.webkitCompassHeading === 'number') {
       cal.update(e.alpha, e.beta, e.gamma, e.webkitCompassHeading, e.webkitCompassAccuracy);
-      state.source = cal.ready ? 'ios-compass' : 'relative';
+      state.source = cal.ready ? 'ios-compass' : 'ios-calibrating';
       emit(e.alpha + (cal.ready ? cal.offset : 0), e.beta, e.gamma);
     } else {
       state.source = e.absolute ? 'absolute' : 'relative';
       emit(e.alpha, e.beta, e.gamma);
     }
   };
+  // iOS may restart its arbitrary alpha zero when the app comes back, so relearn north then.
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') return;
+    cal.reset();
+    smoother.reset();
+    if (state.source !== 'absolute') state.source = 'ios-calibrating';
+  };
   const hasAbsolute = 'ondeviceorientationabsolute' in window;
   if (hasAbsolute) window.addEventListener('deviceorientationabsolute', onAbsolute);
   window.addEventListener('deviceorientation', onOrientation);
+  document.addEventListener('visibilitychange', onVisible);
   active = () => {
     if (hasAbsolute) window.removeEventListener('deviceorientationabsolute', onAbsolute);
     window.removeEventListener('deviceorientation', onOrientation);
+    document.removeEventListener('visibilitychange', onVisible);
   };
 
   const t0 = performance.now();

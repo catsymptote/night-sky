@@ -70,8 +70,13 @@ node tools/build-data.mjs hygdata_v41.csv node_modules/d3-celestial/data node_mo
 ```
 
 Download `hygdata_v41.csv` from the [HYG Database](https://github.com/astronexus/HYG-Database).
-`npm pack d3-celestial@0.7.35 astronomy-engine@2.1.19` gets the other two. If the file list
-changes, bump `CACHE` in `sw.js`.
+`npm pack d3-celestial@0.7.35 astronomy-engine@2.1.19` gets the other two.
+
+### Releasing a change
+
+Installed copies run entirely from their offline copy, so **bump `VERSION` in `sw.js` whenever
+any app file changes** (and add new files to its `FILES` list). Phones then download the whole
+new version in the background and switch to it on the next launch.
 
 ## Credits
 
