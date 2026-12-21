@@ -260,6 +260,43 @@ def sensor_mode_follows_events(c):
     assert not page.errors, page.errors
 
 
+# ---------------------------------------------------------------- Task 7: offline install
+
+@smoke
+def manifest_valid(c):
+    page = c.page(f"{TRD}&t={T}")
+    href = page.get_attribute("link[rel=manifest]", "href")
+    assert href, "no manifest link"
+    m = page.evaluate("async (h) => (await fetch(h)).json()", href)
+    assert m["name"] == "Night Sky" and m["start_url"] == "./" and m["display"] == "fullscreen", m
+    sizes = {i["sizes"] for i in m["icons"]}
+    assert {"192x192", "512x512"} <= sizes, sizes
+    for icon in m["icons"]:
+        status = page.evaluate("async (s) => (await fetch(s)).status", icon["src"])
+        assert status == 200, icon
+    assert page.evaluate("async () => (await fetch(document.querySelector('link[rel=apple-touch-icon]').href)).status") == 200
+
+
+@smoke
+def works_offline(c):
+    page = c.page(f"{TRD}&t={T}")
+    start(page)
+    ok = page.evaluate(
+        "() => Promise.race([navigator.serviceWorker.ready.then(() => true),"
+        " new Promise((r) => setTimeout(() => r(false), 8000))])"
+    )
+    assert ok, "no service worker became ready"
+    page.reload()  # let the service worker take control and fill its cache
+    start(page)
+    page.wait_for_function("() => navigator.serviceWorker.controller !== null", timeout=10000)
+    page.wait_for_timeout(500)
+    page.context.set_offline(True)
+    page.reload()
+    start(page)
+    assert bright_pixels(page) > 500
+    page.context.set_offline(False)
+
+
 def main(names):
     httpd, base = serve()
     failed = 0

@@ -288,3 +288,6 @@ loadCatalog('./').then((catalog) => {
   requestAnimationFrame(frame);
 });
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ });
+}
