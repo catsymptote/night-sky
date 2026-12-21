@@ -358,7 +358,9 @@ def no_network_after_install(c):
     page.reload()
     start(page)
     page.wait_for_timeout(1500)
-    app_files = [r for r in REQUESTS if r.split("/")[-1] != "sw.js"]
+    # The browser's own update check fetches the service worker script and its import
+    # (version.js) now and then; that's how updates arrive, so it doesn't count.
+    app_files = [r for r in REQUESTS if r.split("/")[-1] not in ("sw.js", "version.js")]
     assert not app_files, f"fetched from network after install: {app_files}"
 
 
