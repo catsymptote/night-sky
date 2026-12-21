@@ -9,8 +9,8 @@ export const COLORS = {
   line: 'rgba(104, 136, 190, 0.42)',
   conLabel: 'rgba(150, 172, 212, 0.72)',
   starLabel: 'rgba(226, 218, 196, 0.82)',
-  horizon: 'rgba(170, 160, 130, 0.55)',
-  ground: 'rgba(9, 11, 9, 0.88)',
+  horizon: 'rgba(190, 178, 140, 0.7)',
+  ground: 'rgba(30, 27, 20, 0.5)', // half-transparent: things below the horizon stay visible, dimmed
 };
 
 const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif';

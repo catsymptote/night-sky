@@ -301,6 +301,7 @@ select option { background: #0b1222; }
 .coords input { width: 110px; }
 .about { font-size: 14px; color: var(--parchment-dim); max-width: 60ch; }
 .about a { color: var(--parchment); }
+.version { margin: 14px 0 0; font-size: 13px; color: var(--parchment-dim); font-variant-numeric: tabular-nums; }
 
 /* Start screen */
 .start {

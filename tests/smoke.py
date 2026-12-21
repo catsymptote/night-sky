@@ -397,6 +397,83 @@ def coordinates_accept_decimal_comma(c):
     assert "63.43" in label and "10.40" in label, label
 
 
+# ---------------------------------------------------------------- Update 1.1
+
+def pixel_sum(page, x, y, r=2):
+    """Brightest R+G+B within r CSS pixels of (x, y)."""
+    return page.evaluate(
+        """([x, y, r]) => {
+        const c = document.getElementById('sky');
+        const dpr = c.width / innerWidth;
+        const d = c.getContext('2d').getImageData(Math.round((x - r) * dpr), Math.round((y - r) * dpr),
+                                                  Math.round(2 * r * dpr) + 1, Math.round(2 * r * dpr) + 1).data;
+        let best = 0;
+        for (let i = 0; i < d.length; i += 4) best = Math.max(best, d[i] + d[i + 1] + d[i + 2]);
+        return best;
+    }""",
+        [x, y, r],
+    )
+
+
+def mean_rgb(page, x0, y0, x1, y1):
+    return page.evaluate(
+        """([x0, y0, x1, y1]) => {
+        const c = document.getElementById('sky');
+        const k = c.width / innerWidth;
+        const d = c.getContext('2d').getImageData(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k).data;
+        const s = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; }
+        const n = d.length / 4;
+        return s.map((v) => v / n);
+    }""",
+        [x0, y0, x1, y1],
+    )
+
+
+@smoke
+def below_horizon_stays_visible(c):
+    # 19:00 local: Sirius (the brightest star) is just below the south-eastern horizon.
+    t = "2026-12-21T18:00:00Z"
+    page = c.page(f"{TRD}&t={t}")
+    pos = page.evaluate(
+        """async ([t]) => {
+        const sky = await import('./js/sky.js');
+        const vec = await import('./js/vec.js');
+        return sky.altAzFromEnu(vec.mat3Vec(sky.eqjToEnu(new Date(t), 63.43, 10.4),
+                                            vec.radecToVec(101.2872, -16.7161)));
+    }""",
+        [t],
+    )
+    assert pos["alt"] < -1, f"Sirius should be below the horizon, alt {pos['alt']}"
+    az = round(pos["az"], 2)
+    page.goto(c.base + f"?{TRD}&t={t}&az={az}&alt=0&fov=70")
+    start(page)
+    p = project_radec(page, *SIRIUS, t, 63.43, 10.4, az, 0, 70)
+    sirius = pixel_sum(page, p["x"], p["y"])
+    assert sirius > 300, f"Sirius below the horizon is too dark to see ({sirius})"
+    # The ground still reads as ground: different from an empty patch of sky.
+    sky = mean_rgb(page, 20, 120, 60, 160)
+    ground = mean_rgb(page, 20, 700, 60, 740)
+    assert sum(abs(a - b) for a, b in zip(sky, ground)) > 15, (sky, ground)
+    page.screenshot(path=f"{SHOTS}/smoke-ground.png")
+
+
+@smoke
+def version_shown_in_about(c):
+    page = c.page(f"{TRD}&t={T}")
+    start(page)
+    version = page.evaluate("() => self.NIGHT_SKY_VERSION")
+    assert version and version[0].isdigit(), version
+    open_settings(page)
+    assert f"Version {version}" in page.inner_text("#settings")
+    ok = page.evaluate(
+        "() => Promise.race([navigator.serviceWorker.ready.then(() => true),"
+        " new Promise((r) => setTimeout(() => r(false), 8000))])"
+    )
+    assert ok, "no service worker became ready"
+    page.wait_for_function("(v) => caches.has('night-sky-' + v)", arg=version, timeout=10000)
+
+
 def main(names):
     httpd, base = serve()
     failed = 0

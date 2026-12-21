@@ -215,6 +215,7 @@ export function initUi(app) {
     $('locationLabel').textContent =
       `${name}${isDefault ? ' (default)' : ''}, ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
   }
+  $('versionLabel').textContent = `Version ${self.NIGHT_SKY_VERSION ?? 'unknown'}`;
   function openSettings() {
     updateLocationLabel();
     $('latInput').value = app.state.location.lat.toFixed(2);

@@ -2,12 +2,14 @@
 // then always served from that set (no per-file refreshes, so files from different versions are
 // never mixed, and no network use after install).
 //
-// RELEASES: bump VERSION whenever any app file changes, or phones keep the old version.
+// RELEASES: bump the version in version.js whenever any app file changes, or phones keep the
+// old version. (The browser checks this file and version.js for changes.)
 
-const VERSION = 'v1';
-const CACHE = `night-sky-${VERSION}`;
+importScripts('version.js');
+const CACHE = `night-sky-${self.NIGHT_SKY_VERSION}`;
 const FILES = [
   './',
+  'version.js',
   'index.html',
   'style.css',
   'manifest.webmanifest',

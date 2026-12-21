@@ -74,9 +74,10 @@ Download `hygdata_v41.csv` from the [HYG Database](https://github.com/astronexus
 
 ### Releasing a change
 
-Installed copies run entirely from their offline copy, so **bump `VERSION` in `sw.js` whenever
-any app file changes** (and add new files to its `FILES` list). Phones then download the whole
-new version in the background and switch to it on the next launch.
+Installed copies run entirely from their offline copy, so **bump the version in `version.js`
+whenever any app file changes** (and add new files to the `FILES` list in `sw.js`). Phones then
+download the whole new version in the background and switch to it on the next launch. The
+running version is shown at the bottom of Settings.
 
 ## Credits
 
