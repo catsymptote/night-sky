@@ -61,6 +61,15 @@ def wait_ready(page):
     page.wait_for_selector("body[data-ready='1']", timeout=15000)
 
 
+def start(page):
+    """Get past the start screen (shown whenever the browser asks for motion permission)."""
+    page.wait_for_selector("#start:not([hidden]), body[data-started='1']", timeout=10000)
+    if page.locator("#start").is_visible():
+        page.click("#startBtn")
+    page.wait_for_selector("body[data-started='1']", timeout=15000)
+    wait_ready(page)
+
+
 def bright_pixels(page):
     return page.evaluate(
         """() => {
@@ -96,7 +105,7 @@ def canvas_hash(page):
 @smoke
 def manual_renders_sky(c):
     page = c.page(f"{TRD}&t={T}&az=150&alt=20&fov=70")
-    wait_ready(page)
+    start(page)
     n = bright_pixels(page)
     assert n > 500, f"only {n} bright pixels"
     page.screenshot(path=f"{SHOTS}/smoke-manual.png")
@@ -106,7 +115,7 @@ def manual_renders_sky(c):
 @smoke
 def drag_changes_view(c):
     page = c.page(f"{TRD}&t={T}&az=150&alt=20&fov=70")
-    wait_ready(page)
+    start(page)
     before = page.evaluate("() => document.getElementById('sky').toDataURL()")
     page.mouse.move(200, 400)
     page.mouse.down()
@@ -121,13 +130,134 @@ def drag_changes_view(c):
 @smoke
 def tap_identifies_sirius(c):
     page = c.page(f"{TRD}&t={T}&az=150&alt=10&fov=70")
-    wait_ready(page)
+    start(page)
     p = project_radec(page, *SIRIUS, T, 63.43, 10.4, 150, 10, 70)
     assert p and 0 < p["x"] < 400 and 0 < p["y"] < 800, f"Sirius off screen: {p}"
     page.mouse.click(p["x"], p["y"])
     page.wait_for_selector("#info:not([hidden])", timeout=3000)
     assert "Sirius" in page.inner_text("#info")
     page.screenshot(path=f"{SHOTS}/smoke-info.png")
+
+
+# ---------------------------------------------------------------- Task 6: start flow, sensors, controls
+
+GILT = (227, 194, 122)
+
+
+def gilt_pixels_near_center(page, half=60):
+    return page.evaluate(
+        """([half, g]) => {
+        const c = document.getElementById('sky');
+        const dpr = c.width / innerWidth;
+        const x0 = Math.round((innerWidth / 2 - half) * dpr), y0 = Math.round((innerHeight / 2 - half) * dpr);
+        const w = Math.round(2 * half * dpr);
+        const d = c.getContext('2d').getImageData(x0, y0, w, w).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+            if (Math.abs(d[i] - g[0]) < 40 && Math.abs(d[i + 1] - g[1]) < 40 && Math.abs(d[i + 2] - g[2]) < 50) n++;
+        }
+        return n;
+    }""",
+        [half, list(GILT)],
+    )
+
+
+def open_settings(page):
+    page.click("#settingsBtn")
+    page.wait_for_selector("#settings:not([hidden])")
+
+
+@smoke
+def denied_permissions_fall_back(c):
+    page = c.page("", permissions=[])
+    page.wait_for_selector("#start:not([hidden])", timeout=5000)
+    page.screenshot(path=f"{SHOTS}/smoke-start.png")
+    page.click("#startBtn")
+    page.wait_for_selector("body[data-mode='manual'][data-started='1']", timeout=15000)
+    assert page.locator("#start").is_hidden()
+    assert "Drag" in page.inner_text("#notice"), page.inner_text("#notice")
+    wait_ready(page)
+    assert bright_pixels(page) > 500
+    assert not page.errors, page.errors
+
+
+@smoke
+def manual_location_persists(c):
+    page = c.page(f"t={T}")
+    page.wait_for_selector("#start:not([hidden])", timeout=5000)
+    page.click("#manualLink")
+    page.wait_for_selector("#settings:not([hidden])")
+    page.select_option("#citySelect", label="Sydney")
+    page.wait_for_timeout(100)
+    assert "Sydney" in page.inner_text("#locationLabel")
+    page.reload()
+    start(page)
+    open_settings(page)
+    assert "Sydney" in page.inner_text("#locationLabel")
+    page.screenshot(path=f"{SHOTS}/smoke-settings.png")
+
+
+@smoke
+def red_mode_toggles(c):
+    page = c.page(f"{TRD}&t={T}")
+    start(page)
+    open_settings(page)
+    page.click("#redToggle")
+    assert page.locator("#redFilter").is_visible()
+    page.click("#settingsClose")
+    page.screenshot(path=f"{SHOTS}/smoke-red.png")
+    open_settings(page)
+    page.click("#redToggle")
+    assert page.locator("#redFilter").is_hidden()
+
+
+@smoke
+def time_scrub_across_midnight(c):
+    page = c.page(f"{TRD}&t=2026-12-21T22:50:00Z", timezone_id="Europe/Oslo")
+    start(page)
+    assert "23:50" in page.inner_text("#timeBtn")
+    page.click("#timeBtn")
+    page.evaluate(
+        "() => { const s = document.getElementById('timeSlider'); s.value = 20; s.dispatchEvent(new Event('input', {bubbles: true})); }"
+    )
+    label = page.inner_text("#timeBtn")
+    assert "22 Dec" in label and "00:10" in label, label
+    page.click("#nowBtn")
+    assert "23:50" in page.inner_text("#timeBtn")
+
+
+@smoke
+def search_guides(c):
+    page = c.page(f"{TRD}&t={T}&az=0&alt=20")
+    start(page)
+    page.fill("#q", "Jupiter")
+    page.wait_for_selector("#results li button")
+    page.click("#results li button >> nth=0")
+    page.wait_for_selector("#info:not([hidden])")
+    assert "Jupiter" in page.inner_text("#info")
+    assert "Jupiter" in page.inner_text("#targetChip")
+    page.wait_for_timeout(200)
+    n = gilt_pixels_near_center(page)
+    assert n > 20, f"no target ring near centre ({n})"
+    page.screenshot(path=f"{SHOTS}/smoke-search.png")
+
+
+@smoke
+def sensor_mode_follows_events(c):
+    page = c.page(f"{TRD}&t={T}", permissions=["accelerometer", "gyroscope", "magnetometer"])
+    page.evaluate(
+        """() => { window.__fake = setInterval(() => {
+            window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',
+              { alpha: 180, beta: 90, gamma: 0, absolute: true }));
+        }, 30); }"""
+    )
+    start(page)
+    page.wait_for_selector("body[data-mode='sensor']", timeout=15000)
+    page.wait_for_timeout(800)
+    status = page.inner_text("#status")
+    assert "south" in status and "0° up" in status, status
+    page.screenshot(path=f"{SHOTS}/smoke-sensor.png")
+    assert not page.errors, page.errors
 
 
 def main(names):

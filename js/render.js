@@ -283,7 +283,7 @@ function drawMoon(ctx, view, moon, sun, p, r) {
   ctx.restore();
 }
 
-function drawBodies(ctx, view, bodies, grid) {
+function drawBodies(ctx, view, bodies, grid, ringed) {
   const sun = bodies.find((b) => b.id === 'sun');
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -318,7 +318,8 @@ function drawBodies(ctx, view, bodies, grid) {
     ctx.font = `15px ${SERIF}`;
     ctx.fillStyle = 'rgba(236, 226, 198, 0.92)';
     const w = ctx.measureText(b.name).width;
-    const lx = p.x + r + 6 + w > view.w - 4 ? p.x - r - 6 - w : p.x + r + 6;
+    const gap = ringed.has(b.id) ? 28 : r + 6; // clear the selection/target rings
+    const lx = p.x + gap + w > view.w - 4 ? p.x - gap - w : p.x + gap;
     grid.take(lx, p.y - 9, w, 18);
     ctx.fillText(b.name, lx, p.y);
   }
@@ -395,7 +396,8 @@ export function drawFrame(ctx, view, scene, opts = {}) {
     drawConstellationLines(ctx, view, catalog);
     drawStars(ctx, view, catalog, vis, opts.labels !== false, grid);
   }
-  if (bodies) drawBodies(ctx, view, bodies, grid);
+  const ringed = new Set([target?.id, selection?.id].filter((id) => typeof id === 'string'));
+  if (bodies) drawBodies(ctx, view, bodies, grid, ringed);
   if (catalog && opts.labels !== false) drawConstellationLabels(ctx, view, catalog, grid);
 
   const ground = groundPolygon(view);

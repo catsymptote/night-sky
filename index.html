@@ -17,6 +17,33 @@
 <body data-mode="manual">
   <canvas id="sky" aria-label="Sky map"></canvas>
 
+  <header class="bar">
+    <div class="search">
+      <input id="q" type="search" placeholder="Find a star or planet" autocomplete="off" enterkeyhint="search" aria-label="Search the sky">
+      <ul id="results" hidden></ul>
+    </div>
+    <button id="modeBtn" class="icon-btn" aria-label="Follow my phone">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="needle" d="M12 5l2.6 7H9.4z"/><path d="M12 19l-2.6-7h5.2z"/></svg>
+    </button>
+    <button id="settingsBtn" class="icon-btn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <div class="status-area">
+    <p id="status" class="status"></p>
+    <p id="targetChip" class="target-chip" hidden><span id="targetName"></span><button id="targetClear" aria-label="Stop guiding">×</button></p>
+    <p id="notice" class="notice" hidden></p>
+  </div>
+
+  <div class="timebar">
+    <button id="timeBtn" class="time-btn">Now</button>
+    <div id="timePanel" class="time-panel" hidden>
+      <input id="timeSlider" type="range" min="-720" max="720" step="10" value="0" aria-label="Move time forwards or backwards">
+      <button id="nowBtn" class="outline small">Now</button>
+    </div>
+  </div>
+
   <section id="info" class="sheet info" hidden aria-live="polite">
     <button class="close" id="infoClose" aria-label="Close">×</button>
     <h2 id="infoTitle"></h2>
@@ -26,5 +53,49 @@
       <button id="guideBtn" class="outline">Guide me there</button>
     </div>
   </section>
+
+  <section id="settings" class="sheet settings" hidden>
+    <button class="close" id="settingsClose" aria-label="Close">×</button>
+    <h2>Settings</h2>
+
+    <div class="switch-row">
+      <span id="redLabel">Red light for night vision</span>
+      <button id="redToggle" class="switch" role="switch" aria-checked="false" aria-labelledby="redLabel"><span></span></button>
+    </div>
+
+    <h3>Location</h3>
+    <p id="locationLabel" class="location-label"></p>
+    <div class="row">
+      <button id="useLocationBtn" class="outline small">Use my location</button>
+      <select id="citySelect" aria-label="Choose a city">
+        <option value="">Choose a city…</option>
+      </select>
+    </div>
+    <form id="coordForm" class="row coords">
+      <label>Latitude <input id="latInput" type="number" step="0.01" min="-90" max="90" inputmode="decimal" required></label>
+      <label>Longitude <input id="lonInput" type="number" step="0.01" min="-180" max="180" inputmode="decimal" required></label>
+      <button class="outline small" type="submit">Set</button>
+    </form>
+
+    <h3>About</h3>
+    <p class="about">
+      Night Sky has no ads, no accounts and no tracking. Your location stays on this phone.
+      Star data from the <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG Database</a>
+      (CC BY-SA 4.0), constellation lines from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a>
+      (BSD), planet positions by <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT).
+    </p>
+  </section>
+
+  <section id="start" class="start" hidden>
+    <div class="start-inner">
+      <h1>Night Sky</h1>
+      <p class="lede">Hold your phone up to the sky to see which stars, planets and constellations are there.</p>
+      <button id="startBtn" class="primary">Start</button>
+      <p class="fine">Uses your phone's motion sensors and location. Nothing leaves your phone.</p>
+      <button id="manualLink" class="link">Set location manually</button>
+    </div>
+  </section>
+
+  <div id="redFilter" class="red-filter" hidden></div>
 </body>
 </html>

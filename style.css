@@ -114,3 +114,231 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .sheet { transition: opacity 120ms ease-out; }
 }
+
+/* Top bar */
+.bar {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  z-index: 10;
+}
+
+.search { position: relative; flex: 1; min-width: 0; }
+
+.search input {
+  width: 100%;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--hair);
+  border-radius: 21px;
+  background: rgba(7, 11, 24, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--parchment);
+  font: 15px var(--sans);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::placeholder { color: var(--parchment-dim); }
+
+#results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px 0;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  overflow: hidden;
+}
+#results button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: left;
+}
+#results button:hover, #results button:focus-visible { background: rgba(230, 220, 192, 0.07); }
+#results .name { font: 17px var(--serif); }
+#results .kind { font-size: 13px; color: var(--parchment-dim); }
+#results .empty { padding: 10px 16px; color: var(--parchment-dim); }
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  background: rgba(7, 11, 24, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.icon-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--parchment-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.icon-btn .needle { fill: var(--parchment-dim); stroke: none; }
+body[data-mode="sensor"] #modeBtn { border-color: var(--gilt); }
+body[data-mode="sensor"] #modeBtn svg { stroke: var(--gilt); }
+body[data-mode="sensor"] #modeBtn .needle { fill: var(--gilt); }
+
+/* Status line under the bar */
+.status-area {
+  position: fixed;
+  top: calc(60px + var(--safe-top));
+  left: 16px;
+  right: 16px;
+  z-index: 5;
+  pointer-events: none;
+}
+.status-area p { margin: 0 0 6px; }
+.status {
+  font-size: 13px;
+  color: var(--parchment-dim);
+  text-shadow: 0 0 6px var(--sky);
+}
+.target-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 12px;
+  border: 1px solid var(--gilt);
+  border-radius: 999px;
+  color: var(--gilt);
+  font: 15px var(--serif);
+  background: rgba(7, 11, 24, 0.7);
+  pointer-events: auto;
+}
+.target-chip button { width: 26px; height: 26px; font-size: 18px; line-height: 26px; color: var(--gilt); }
+.notice {
+  max-width: 360px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--gilt);
+  background: rgba(7, 11, 24, 0.8);
+  font-size: 14px;
+  pointer-events: auto;
+}
+
+/* Time control */
+.timebar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+.time-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: rgba(7, 11, 24, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  color: var(--parchment-dim);
+  font-variant-numeric: tabular-nums;
+}
+body.time-shifted .time-btn { color: var(--gilt); border-color: var(--gilt); }
+.time-panel { flex: 1; display: flex; align-items: center; gap: 10px; }
+.time-panel input { flex: 1; accent-color: var(--gilt); }
+.outline.small { padding: 6px 12px; font-size: 14px; }
+body:has(#info:not([hidden])) .timebar,
+body:has(#settings:not([hidden])) .timebar { display: none; }
+
+/* Settings */
+.settings h2 { margin: 0 0 14px; font: 400 26px var(--serif); }
+.settings h3 { margin: 22px 0 6px; font: italic 400 18px var(--serif); color: var(--parchment-dim); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.switch {
+  position: relative;
+  width: 50px;
+  height: 30px;
+  flex: none;
+  border-radius: 15px;
+  border: 1px solid var(--hair);
+  background: rgba(230, 220, 192, 0.1);
+}
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--parchment-dim);
+}
+.switch[aria-checked="true"] { background: rgba(227, 194, 122, 0.25); border-color: var(--gilt); }
+.switch[aria-checked="true"] span { left: 23px; background: var(--gilt); }
+.location-label { margin: 0 0 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+select, .coords input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: rgba(230, 220, 192, 0.06);
+  color: var(--parchment);
+  font: 14px var(--sans);
+}
+select option { background: #0b1222; }
+.coords label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--parchment-dim); }
+.coords input { width: 110px; }
+.about { font-size: 14px; color: var(--parchment-dim); max-width: 60ch; }
+.about a { color: var(--parchment); }
+
+/* Start screen */
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 120%, #14244a 0%, var(--sky) 60%);
+}
+.start-inner { max-width: 340px; text-align: center; }
+.start h1 {
+  margin: 0 0 12px;
+  font: italic 400 56px/1 var(--serif);
+  letter-spacing: 0.01em;
+  color: var(--parchment);
+}
+.lede { margin: 0 0 32px; font: 18px/1.45 var(--serif); color: var(--parchment-dim); }
+.primary {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 999px;
+  background: var(--gilt);
+  color: #1a1408;
+  font-size: 17px;
+  font-weight: 600;
+}
+.fine { margin: 14px 0 22px; font-size: 13px; color: var(--parchment-dim); }
+.link { color: var(--parchment); text-decoration: underline; text-underline-offset: 3px; font-size: 15px; }
+
+/* Red night-vision filter: multiplies everything into the red channel */
+.red-filter {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: #ff0000;
+  mix-blend-mode: multiply;
+}
+body.red canvas#sky { filter: brightness(0.85); }

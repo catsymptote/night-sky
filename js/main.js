@@ -6,6 +6,7 @@ import { basisFromAzAlt, basisFromDevice, makeView } from './camera.js';
 import { mat3Vec } from './vec.js';
 import { drawFrame } from './render.js';
 import { describeHit } from './info.js';
+import { initUi } from './ui.js';
 
 const DEFAULT_LOCATION = { lat: 63.43, lon: 10.4, name: 'Trondheim' };
 const FOV_MIN = 20;
@@ -24,7 +25,7 @@ function savedLocation() {
 
 const initialLoc =
   num('lat') !== null && num('lon') !== null
-    ? { lat: num('lat'), lon: num('lon'), name: params.get('place') || 'Custom' }
+    ? { lat: num('lat'), lon: num('lon'), name: params.get('place') || 'Custom place', fromUrl: true }
     : savedLocation() || { ...DEFAULT_LOCATION, isDefault: true };
 
 export const app = {
@@ -97,6 +98,7 @@ export const app = {
       this.state.alt = Math.max(-85, Math.min(85, alt));
     }
     this.invalidate();
+    this.emit('change');
   },
   /** Current direction info for status display. */
   pointing() {
@@ -278,6 +280,7 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 // ---------- start ----------
+initUi(app);
 loadCatalog('./').then((catalog) => {
   app.catalog = catalog;
   updateSky(true);
